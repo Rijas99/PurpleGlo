@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Event guests</title>
+  <style>
+    :root {
+      --bg: #101218;
+      --panel: #161b27;
+      --text: #eef2f8;
+      --muted: #93a0b8;
+      --line: #2e3a50;
+      --accent: #c084fc;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font-family: Inter, "Segoe UI", system-ui, sans-serif; }
+    .top {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem 1rem;
+      padding: 0.7rem 1rem; background: var(--panel); border-bottom: 1px solid var(--line);
+    }
+    h1 { margin: 0; font-size: 0.95rem; letter-spacing: 0.08em; text-transform: uppercase; }
+    .top a, button {
+      background: #243044; color: var(--text); border: 1px solid var(--line);
+      border-radius: 10px; padding: 0.42rem 0.75rem; font-weight: 700; cursor: pointer; text-decoration: none; font-size: 0.85rem;
+    }
+    .top-actions { margin-left: auto; display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .wrap { padding: 1rem; max-width: 1100px; margin: 0 auto; }
+    .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1rem; }
+    label { font-size: 0.75rem; color: var(--muted); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+    input {
+      background: #0f141e; color: var(--text); border: 1px solid var(--line);
+      border-radius: 8px; padding: 0.45rem 0.6rem; font-size: 0.95rem; min-width: 220px;
+    }
+    p { color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { text-align: left; padding: 0.5rem 0.45rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; }
+    .empty { padding: 2rem; text-align: center; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <h1>Event guests</h1>
+    <div class="top-actions">
+      <button type="button" id="btnCsv">Download CSV</button>
+      <button type="button" id="btnClear">Clear log</button>
+      <a href="index.html?preview=1">Booth</a>
+      <a href="console.html">Console</a>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="row">
+      <label for="eventName">Event name</label>
+      <input id="eventName" type="text" placeholder="e.g. Dubai Mall 15 Aug" />
+    </div>
+    <p>
+      Guests are written to the booth PC as soon as they tap Continue
+      (<code>data/guests.json</code> + <code>data/guests.csv</code>).
+      That file stays even if tablet browser history/cache is cleared.
+      Local browser storage is only a backup view. Export CSV at the end of the night (or copy the CSV from the PC <code>data</code> folder).
+    </p>
+    <p id="sourceNote" style="margin-top:-0.4rem"></p>
+    <div id="tableWrap"></div>
+  </div>
+  <script src="js/storage.js?v=5"></script>
+  <script>
+    var nameEl = document.getElementById("eventName");
+    var cachedList = BoothStorage.getSessions();
+    nameEl.value = BoothStorage.getEventName();
+    nameEl.addEventListener("change", function () {
+      BoothStorage.setEventName(nameEl.value);
+    });
+    document.getElementById("btnCsv").addEventListener("click", function () {
+      BoothStorage.setEventName(nameEl.value);
+      // Prefer PC file download when booth_server is running
+      fetch("/api/guests.csv", { cache: "no-store" })
+        .then(function (res) {
+          if (!res.ok) throw new Error("fallback");
+          return res.blob();
+        })
+        .then(function (blob) {
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "purpleglo-guests.csv";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        })
+        .catch(function () {
+          BoothStorage.downloadCsv(cachedList);
+        });
+    });
+    document.getElementById("btnClear").addEventListener("click", function () {
+      if (!confirm("Clear the on-tablet browser copy only? PC files in data/ are kept.")) return;
+      BoothStorage.clearSessions();
+      cachedList = [];
+      render(cachedList, "browser (cleared) — PC data/ folder unchanged");
+    });
+    function cell(v) { return (v == null || v === "") ? "—" : String(v); }
+    function render(list, source) {
+      cachedList = list || [];
+      var note = document.getElementById("sourceNote");
+      if (note) note.textContent = source ? ("Showing: " + source) : "";
+      var wrap = document.getElementById("tableWrap");
+      if (!cachedList.length) {
+        wrap.innerHTML = '<div class="empty">No guests yet.</div>';
+        return;
+      }
+      var html = "<table><thead><tr><th>Time</th><th>Name</th><th>Number</th><th>Email</th><th>Score</th><th>Played</th></tr></thead><tbody>";
+      cachedList.forEach(function (row) {
+        html += "<tr><td>" + cell(row.savedAt).replace("T", " ").slice(0, 19) + "</td><td>" + cell(row.name) + "</td><td>" + cell(row.mobile) + "</td><td>" + cell(row.email) + "</td><td>" + cell(row.score) + "</td><td>" + (row.played ? (row.endReason || "yes") : "form only") + "</td></tr>";
+      });
+      html += "</tbody></table>";
+      wrap.innerHTML = html;
+    }
+    render(cachedList, "browser cache");
+    BoothStorage.fetchServerGuests()
+      .then(function (rows) {
+        if (rows.length) {
+          render(rows, "PC disk (data/guests.json)");
+          return;
+        }
+        if (cachedList.length) {
+          render(cachedList, "browser only — copying into data/guests.json now");
+          if (BoothStorage.persistAll) BoothStorage.persistAll(cachedList);
+          setTimeout(function () {
+            BoothStorage.fetchServerGuests()
+              .then(function (again) {
+                if (again.length) render(again, "PC disk (data/guests.json)");
+              })
+              .catch(function () {});
+          }, 400);
+          return;
+        }
+        render([], "PC disk (data/guests.json)");
+      })
+      .catch(function () {
+        render(cachedList, "browser cache (PC server API unavailable — use start-booth.bat)");
+      });
+  </script>
+</body>
+</html>

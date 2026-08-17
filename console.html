@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Developer Console — Basketball Robot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg0: #0a0d14;
+      --bg1: #121722;
+      --panel: rgba(22, 28, 40, 0.92);
+      --panel-edge: rgba(255, 255, 255, 0.08);
+      --surface: #1c2433;
+      --surface-2: #243044;
+      --border: #2e3a50;
+      --text: #eef2f8;
+      --muted: #93a0b8;
+      --orange: #ff8a2b;
+      --orange-deep: #d96512;
+      --amber: #f0b429;
+      --amber-deep: #c48a0a;
+      --red: #ef3b3b;
+      --red-deep: #b91c1c;
+      --green: #22c55e;
+      --teal: #2dd4bf;
+      --teal-dim: #14534c;
+      --running: #5b8cff;
+      --danger-bg: #3b1212;
+      --safe-h: clamp(3.5rem, 8vh, 4.25rem);
+      --btn-h: clamp(3rem, 6.5vh, 3.6rem);
+      --gap: 0.7rem;
+      --radius: 14px;
+      --shell-max: 1180px;
+      --font: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      color: var(--text);
+      font-family: var(--font);
+      background:
+        radial-gradient(1200px 600px at 10% -10%, rgba(255, 138, 43, 0.12), transparent 55%),
+        radial-gradient(900px 500px at 100% 0%, rgba(45, 212, 191, 0.08), transparent 50%),
+        linear-gradient(180deg, var(--bg1), var(--bg0));
+      background-attachment: fixed;
+    }
+
+    body {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    .shell {
+      width: min(100%, var(--shell-max));
+      margin: 0 auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      padding-bottom: calc(var(--safe-h) + 1.4rem + env(safe-area-inset-bottom));
+    }
+
+    /* ---- Header ---- */
+    header {
+      flex: 0 0 auto;
+      margin: 0.75rem clamp(0.75rem, 2vw, 1.25rem) 0;
+      padding: 0.9rem 1rem;
+      background: var(--panel);
+      border: 1px solid var(--panel-edge);
+      border-radius: calc(var(--radius) + 4px);
+      box-shadow: 0 10px 36px rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(12px);
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.15rem, 2.4vw, 1.4rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-left: auto;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 650;
+      padding: 0.4rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .nav-links a.accent {
+      color: #1a1200;
+      background: linear-gradient(180deg, var(--orange), var(--orange-deep));
+      border-color: transparent;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.65rem;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--border);
+    }
+
+    .status-text {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 650;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--red);
+      flex-shrink: 0;
+      box-shadow: 0 0 0 3px rgba(239, 59, 59, 0.22);
+    }
+
+    .dot.on {
+      background: var(--green);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.28);
+    }
+
+    .conn-row {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .conn-row input {
+      flex: 1;
+      height: 2.7rem;
+      padding: 0 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: rgba(0, 0, 0, 0.35);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      min-width: 0;
+    }
+
+    .conn-row input:focus {
+      outline: none;
+      border-color: rgba(255, 138, 43, 0.55);
+      box-shadow: 0 0 0 3px rgba(255, 138, 43, 0.15);
+    }
+
+    .conn-row button {
+      height: 2.7rem;
+      padding: 0 1.05rem;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: var(--font);
+    }
+
+    /* ---- Main ---- */
+    main {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.85rem;
+      padding: 0.85rem clamp(0.75rem, 2vw, 1.25rem);
+    }
+
+    .alerts {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .hint, .banner {
+      display: none;
+      padding: 0.65rem 0.85rem;
+      border-radius: 12px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .hint {
+      background: rgba(240, 180, 41, 0.12);
+      border: 1px solid rgba(240, 180, 41, 0.45);
+      color: #ffe08a;
+    }
+
+    .banner {
+      background: var(--danger-bg);
+      border: 1px solid var(--red);
+      color: #ffc0c0;
+    }
+
+    .hint.show, .banner.show { display: block; }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      min-width: 0;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--panel-edge);
+      border-radius: calc(var(--radius) + 2px);
+      padding: 0.85rem;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.7rem;
+    }
+
+    .section-label {
+      margin: 0;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .progress-wrap {
+      display: none;
+      margin-top: 0.65rem;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.55rem 0.7rem;
+    }
+
+    .progress-wrap.show { display: block; }
+
+    .progress-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+      font-weight: 600;
+    }
+
+    .progress-bar {
+      height: 8px;
+      background: #2a3148;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--orange), #ffb068);
+      transition: width 0.25s ease;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: var(--btn-h);
+      width: 100%;
+      margin: 0;
+      padding: 0 0.65rem;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      font-family: var(--font);
+      font-size: clamp(0.88rem, 2.1vw, 1.02rem);
+      font-weight: 650;
+      letter-spacing: 0.01em;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+      line-height: 1.15;
+      text-align: center;
+      transition: transform 0.12s ease, filter 0.12s ease, border-color 0.12s ease;
+    }
+
+    .btn:disabled {
+      opacity: 0.36;
+      cursor: not-allowed;
+    }
+
+    .btn:not(:disabled):active {
+      transform: scale(0.98);
+      filter: brightness(1.08);
+    }
+
+    .btn.running {
+      outline: 2px solid var(--running);
+      box-shadow: 0 0 0 3px rgba(91, 140, 255, 0.28);
+      opacity: 1 !important;
+    }
+
+    .testall {
+      height: clamp(3.4rem, 7.5vh, 4.2rem);
+      background: linear-gradient(180deg, var(--orange), var(--orange-deep));
+      font-size: clamp(1rem, 2.5vw, 1.15rem);
+      font-weight: 750;
+      box-shadow: 0 8px 22px rgba(255, 138, 43, 0.25);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.55rem;
+    }
+
+    .grid.arduino-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .btn.home {
+      background: linear-gradient(180deg, #ff9a3d, #c85a0e);
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .btn.pattern {
+      background: var(--surface);
+      border-color: var(--border);
+    }
+
+    .btn.pattern:not(:disabled):hover {
+      border-color: rgba(255, 255, 255, 0.22);
+      background: var(--surface-2);
+    }
+
+    .btn.pose {
+      background: #172636;
+      border-color: #2f5368;
+      font-size: clamp(0.8rem, 1.9vw, 0.95rem);
+    }
+
+    .btn.arduino {
+      background: linear-gradient(180deg, #1d4f4a, #123834);
+      border-color: rgba(45, 212, 191, 0.35);
+      color: #d7fff7;
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      letter-spacing: 0.04em;
+    }
+
+    .btn.arduino:not(:disabled):hover {
+      border-color: rgba(45, 212, 191, 0.65);
+      filter: brightness(1.08);
+    }
+
+    .score-live {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.85rem 1rem;
+      border-radius: 12px;
+      background:
+        linear-gradient(135deg, rgba(45, 212, 191, 0.1), transparent 60%),
+        rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(45, 212, 191, 0.28);
+      margin-bottom: 0.65rem;
+    }
+
+    .score-live-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .brightness-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 0.55rem;
+      align-items: center;
+      margin-top: 0.75rem;
+      padding: 0.75rem 0.85rem;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(45, 212, 191, 0.22);
+    }
+
+    .brightness-row label {
+      grid-column: 1 / -1;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .brightness-row input[type="range"] {
+      width: 100%;
+      accent-color: #2dd4bf;
+    }
+
+    .brightness-row input[type="number"] {
+      width: 4.25rem;
+      padding: 0.45rem 0.5rem;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(0, 0, 0, 0.4);
+      color: #e8fffb;
+      font-family: var(--mono);
+      font-size: 0.9rem;
+    }
+
+    .brightness-row .btn {
+      padding: 0.45rem 0.85rem;
+      min-height: auto;
+      font-size: 0.8rem;
+    }
+
+    .score-live-value {
+      font-family: var(--mono);
+      font-size: clamp(1.9rem, 5.5vw, 2.5rem);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--teal);
+      letter-spacing: 0.02em;
+      line-height: 1;
+    }
+
+    /* ---- Log ---- */
+    .log-wrap {
+      display: flex;
+      flex-direction: column;
+      min-height: 9rem;
+      max-height: 26vh;
+      background: rgba(8, 11, 18, 0.92);
+      border: 1px solid var(--panel-edge);
+      border-radius: calc(var(--radius) + 2px);
+      overflow: hidden;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+    }
+
+    .log-title {
+      flex: 0 0 auto;
+      padding: 0.55rem 0.85rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    #log {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.55rem 0.85rem;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      line-height: 1.45;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .log-line {
+      color: #c5cddb;
+      margin-bottom: 0.2rem;
+      word-break: break-word;
+    }
+
+    .log-line .ts {
+      color: #667289;
+      margin-right: 0.4rem;
+    }
+
+    .log-line.err { color: #ff8a8a; }
+    .log-line.ok { color: #7ddea0; }
+    .log-line.warn { color: #ffd77a; }
+
+    /* ---- Safety bar ---- */
+    .safety {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 0.55rem;
+      width: min(100%, var(--shell-max));
+      margin: 0 auto;
+      padding: 0.65rem clamp(0.75rem, 2vw, 1.25rem) calc(0.65rem + env(safe-area-inset-bottom));
+      background: rgba(8, 10, 16, 0.94);
+      border-top: 1px solid var(--panel-edge);
+      backdrop-filter: blur(14px);
+    }
+
+    .safety .btn {
+      height: var(--safe-h);
+      font-size: clamp(0.88rem, 2.1vw, 1.02rem);
+      font-weight: 750;
+    }
+
+    .safety .stop {
+      background: linear-gradient(180deg, var(--amber), var(--amber-deep));
+      color: #1a1200;
+    }
+
+    .safety .emergency {
+      background: linear-gradient(180deg, var(--red), var(--red-deep));
+    }
+
+    .safety .release {
+      background: var(--surface);
+      border-color: var(--border);
+    }
+
+    @media (min-width: 700px) and (min-height: 500px) {
+      main {
+        grid-template-columns: 1.25fr 0.85fr;
+        grid-template-rows: auto 1fr;
+        align-content: start;
+      }
+
+      .alerts { grid-column: 1 / -1; }
+
+      .controls {
+        grid-column: 1;
+        grid-row: 2;
+      }
+
+      .log-wrap {
+        grid-column: 2;
+        grid-row: 2;
+        max-height: none;
+        height: 100%;
+        min-height: 18rem;
+      }
+
+      .grid { grid-template-columns: repeat(3, 1fr); }
+
+      .grid.arduino-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    @media (min-width: 960px) {
+      :root {
+        --btn-h: 3.35rem;
+        --safe-h: 3.7rem;
+      }
+
+      main {
+        grid-template-columns: 1.2fr 0.9fr;
+        gap: 1rem;
+        padding: 1rem 1.25rem;
+      }
+
+      .grid { grid-template-columns: repeat(3, 1fr); }
+      .log-wrap { min-height: 22rem; }
+    }
+
+    @media (max-height: 700px) {
+      :root {
+        --btn-h: 2.75rem;
+        --safe-h: 3.05rem;
+      }
+
+      .testall { height: 3rem; }
+      .log-wrap { max-height: 18vh; min-height: 5.5rem; }
+      h1 { font-size: 1.05rem; }
+    }
+
+    @media (max-width: 560px) {
+      .grid.arduino-grid { grid-template-columns: 1fr 1fr; }
+      .nav-links a { padding: 0.35rem 0.55rem; font-size: 0.76rem; }
+    }
+
+    @media (max-width: 420px) {
+      .btn { font-size: 0.88rem; }
+      .safety .btn { font-size: 0.78rem; letter-spacing: 0; }
+      .status-text { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="title-row">
+        <div class="status-pill">
+          <div class="dot" id="dot" title="Connection"></div>
+          <span class="status-text" id="statusText">Disconnected</span>
+        </div>
+        <h1>Dev Console</h1>
+        <div class="nav-links">
+          <a href="layout.html">Layout</a>
+          <a href="events.html">Events</a>
+          <a href="index.html?game=1">Game</a>
+          <a class="accent" href="index.html">Booth</a>
+        </div>
+      </div>
+      <div class="conn-row">
+        <input id="host" type="text" value="192.168.4.10" inputmode="decimal" aria-label="Server host" />
+        <button type="button" id="btnConnect">Connect</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="alerts">
+        <div class="banner" id="banner">EMERGENCY ACTIVE — press RELEASE, then Home</div>
+        <div class="hint" id="hint">After Stop: press Release, then Home only</div>
+      </div>
+
+      <div class="controls">
+        <div class="panel">
+          <button type="button" class="btn testall" id="btnTestAll" data-cmd="testall">TEST ALL PATTERNS</button>
+          <button type="button" class="btn testall" id="btnTestPattern" data-cmd="testpattern" data-name="TESTPATTERN">TEST PATTERN</button>
+          <div class="progress-wrap" id="progressWrap">
+            <div class="progress-label" id="progressLabel">TESTALL: —</div>
+            <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <p class="section-label">Scoreboard · Arduino UDP</p>
+          </div>
+          <div class="score-live" id="scoreLive" aria-live="polite">
+            <span class="score-live-label">Score</span>
+            <span class="score-live-value" id="scoreValue">—</span>
+          </div>
+          <div class="grid arduino-grid" id="scoreGrid">
+            <button type="button" class="btn arduino" id="btnArduinoP" data-arduino="scorep">P</button>
+            <button type="button" class="btn arduino" id="btnArduinoH" data-arduino="scoreh">H</button>
+            <button type="button" class="btn arduino" id="btnArduinoS" data-arduino="scorestart">S</button>
+            <button type="button" class="btn arduino" id="btnArduinoR" data-arduino="scorereset">R</button>
+          </div>
+          <div class="brightness-row" id="brightnessRow">
+            <label for="brightnessSlider">Brightness · B:0–255</label>
+            <input type="range" id="brightnessSlider" min="0" max="255" value="128" />
+            <input type="number" id="brightnessInput" min="0" max="255" value="128" />
+            <button type="button" class="btn arduino" id="btnBrightnessSet">Set</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <p class="section-label">Patterns</p>
+          </div>
+          <div class="grid" id="patternGrid">
+            <button type="button" class="btn home" data-cmd="h" data-name="HOME">HOME</button>
+            <button type="button" class="btn home" data-cmd="freehome" data-name="FREE_HOME">Free Home</button>
+            <button type="button" class="btn pattern" data-cmd="risedip" data-name="RISE_DIP">Rise-Dip</button>
+            <button type="button" class="btn pattern" data-cmd="sway" data-name="SWAY">Sway</button>
+            <button type="button" class="btn pattern" data-cmd="cross" data-name="CROSS">Cross</button>
+            <button type="button" class="btn pattern" data-cmd="crossnew" data-name="CROSS_NEW">Cross New</button>
+            <button type="button" class="btn pattern" data-cmd="triangle" data-name="TRIANGLE">Triangle</button>
+            <button type="button" class="btn pattern" data-cmd="toptilt" data-name="TOP_TILT">Top Tilt</button>
+            <button type="button" class="btn pattern" data-cmd="fronttilt" data-name="FRONT_TILT">Front Tilt</button>
+            <button type="button" class="btn pattern" data-cmd="crownstart" data-name="CROWN_START">Crown Start</button>
+            <button type="button" class="btn pattern" data-cmd="starstart" data-name="STAR_START">Star Start</button>
+            <button type="button" class="btn pattern" data-cmd="startanim" data-name="START_ANIM">Start Anim</button>
+            <button type="button" class="btn pattern" data-cmd="straightcurve" data-name="STRAIGHT_CURVE">Straight + Curve</button>
+            <button type="button" class="btn pattern" data-cmd="dpluse" data-name="D_PLUS_E">D+E</button>
+            <button type="button" class="btn pattern" data-cmd="bottomcurve" data-name="BOTTOM_CURVE">Bottom Curve 3D</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <p class="section-label">Single poses</p>
+          </div>
+          <div class="grid" id="poseGrid">
+            <button type="button" class="btn pose" data-cmd="center" data-name="CENTER">Center</button>
+            <button type="button" class="btn pose" data-cmd="bleft" data-name="B_LEFT">B Left</button>
+            <button type="button" class="btn pose" data-cmd="bright" data-name="B_RIGHT">B Right</button>
+            <button type="button" class="btn pose" data-cmd="top" data-name="TOP">Top</button>
+            <button type="button" class="btn pose" data-cmd="bottom" data-name="BOTTOM">Bottom</button>
+            <button type="button" class="btn pose" data-cmd="leftmax" data-name="LEFT_MAX">Left Max</button>
+            <button type="button" class="btn pose" data-cmd="rightmax" data-name="RIGHT_MAX">Right Max</button>
+            <button type="button" class="btn pose" data-cmd="topleft" data-name="TOP_LEFT">Top Left</button>
+            <button type="button" class="btn pose" data-cmd="topright" data-name="TOP_RIGHT">Top Right</button>
+            <button type="button" class="btn pose" data-cmd="swayctr" data-name="SWAY_CTR">Sway Ctr</button>
+            <button type="button" class="btn pose" data-cmd="mid" data-name="MID">Mid</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="log-wrap">
+        <div class="log-title">Live status</div>
+        <div id="log"></div>
+      </div>
+    </main>
+  </div>
+
+  <div class="safety">
+    <button type="button" class="btn stop" id="btnStop" data-cmd="stop">STOP</button>
+    <button type="button" class="btn emergency" id="btnEmergency" data-cmd="e">EMERGENCY</button>
+    <button type="button" class="btn release" id="btnRelease" data-cmd="r">RELEASE</button>
+  </div>
+
+  <script>
+(function () {
+  var DEFAULT_HOST = "192.168.4.10";
+  var WS_PORT = 12345;
+  var MAX_LOG = 50;
+  var RETRY_MS = 3000;
+
+  var hostInput = document.getElementById("host");
+  var btnConnect = document.getElementById("btnConnect");
+  var dot = document.getElementById("dot");
+  var statusText = document.getElementById("statusText");
+  var logEl = document.getElementById("log");
+  var hint = document.getElementById("hint");
+  var banner = document.getElementById("banner");
+  var progressWrap = document.getElementById("progressWrap");
+  var progressLabel = document.getElementById("progressLabel");
+  var progressFill = document.getElementById("progressFill");
+  var btnTestAll = document.getElementById("btnTestAll");
+  var btnTestPattern = document.getElementById("btnTestPattern");
+  var scoreValueEl = document.getElementById("scoreValue");
+  var brightnessSlider = document.getElementById("brightnessSlider");
+  var brightnessInput = document.getElementById("brightnessInput");
+
+  var motionButtons = Array.prototype.slice.call(
+    document.querySelectorAll(
+      "#patternGrid [data-cmd], #poseGrid [data-cmd], #btnTestAll, #btnTestPattern"
+    )
+  );
+
+  var socket = null;
+  var lastHost = DEFAULT_HOST;
+  var intentionalClose = false;
+  var retryTimer = null;
+  var connected = false;
+  var movementRunning = false;
+  var needHome = true;
+  var emergencyActive = false;
+  var runningName = null;
+  var testallActive = false;
+
+  function nowTs() {
+    var d = new Date();
+    return (
+      String(d.getHours()).padStart(2, "0") + ":" +
+      String(d.getMinutes()).padStart(2, "0") + ":" +
+      String(d.getSeconds()).padStart(2, "0")
+    );
+  }
+
+  function appendLog(text, kind) {
+    var line = document.createElement("div");
+    line.className = "log-line" + (kind ? " " + kind : "");
+    var ts = document.createElement("span");
+    ts.className = "ts";
+    ts.textContent = nowTs();
+    line.appendChild(ts);
+    line.appendChild(document.createTextNode(text));
+    logEl.appendChild(line);
+    while (logEl.children.length > MAX_LOG) {
+      logEl.removeChild(logEl.firstChild);
+    }
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function setConnected(on) {
+    connected = on;
+    dot.classList.toggle("on", on);
+    statusText.textContent = on ? "Connected" : "Disconnected";
+    btnConnect.textContent = on ? "Reconnect" : "Connect";
+    updateButtons();
+  }
+
+  function clearRunningHighlight() {
+    runningName = null;
+    motionButtons.forEach(function (b) {
+      b.classList.remove("running");
+    });
+  }
+
+  function setRunning(name) {
+    movementRunning = true;
+    runningName = name;
+    motionButtons.forEach(function (b) {
+      var n = b.getAttribute("data-name");
+      var isSeq =
+        b.id === "btnTestAll" || b.id === "btnTestPattern";
+      var match = false;
+      if (testallActive || name === "TESTALL" || name === "TESTPATTERN") {
+        match = isSeq || (n && n === name);
+      } else {
+        match =
+          (n && n === name) ||
+          (b.id === "btnTestAll" && name === "TESTALL") ||
+          (b.id === "btnTestPattern" && name === "TESTPATTERN");
+      }
+      b.classList.toggle("running", !!match);
+    });
+    if (testallActive) {
+      if (name === "TESTPATTERN" || runningName === "TESTPATTERN") {
+        btnTestPattern.classList.add("running");
+      } else {
+        btnTestAll.classList.add("running");
+      }
+    }
+    updateButtons();
+  }
+
+  function clearMovement() {
+    movementRunning = false;
+    testallActive = false;
+    clearRunningHighlight();
+    updateButtons();
+  }
+
+  function updateButtons() {
+    hint.classList.toggle("show", connected && needHome && !emergencyActive);
+    banner.classList.toggle("show", emergencyActive);
+
+    motionButtons.forEach(function (b) {
+      var cmd = b.getAttribute("data-cmd");
+      var isHome = cmd === "h" || cmd === "freehome";
+      var isSeq = cmd === "testall" || cmd === "testpattern";
+      var disabled = !connected;
+
+      if (movementRunning) {
+        disabled = true;
+      } else if (emergencyActive) {
+        disabled = !isHome;
+      } else if (needHome && !isHome && !isSeq) {
+        disabled = true;
+      }
+
+      b.disabled = disabled;
+    });
+
+    document.getElementById("btnStop").disabled = !connected;
+    document.getElementById("btnEmergency").disabled = !connected;
+    document.getElementById("btnRelease").disabled = !connected || movementRunning;
+    document.getElementById("btnArduinoP").disabled = !connected;
+    document.getElementById("btnArduinoH").disabled = !connected;
+    document.getElementById("btnArduinoS").disabled = !connected;
+    document.getElementById("btnArduinoR").disabled = !connected;
+    document.getElementById("btnBrightnessSet").disabled = !connected;
+    document.getElementById("brightnessSlider").disabled = !connected;
+    document.getElementById("brightnessInput").disabled = !connected;
+  }
+
+  function scheduleRetry() {
+    if (retryTimer) clearTimeout(retryTimer);
+    retryTimer = setTimeout(function () {
+      if (!connected && !intentionalClose) {
+        appendLog("Auto-retry connecting…", "warn");
+        connect();
+      }
+    }, RETRY_MS);
+  }
+
+  function connect() {
+    var host = (hostInput.value || "").trim() || DEFAULT_HOST;
+    lastHost = host;
+    hostInput.value = host;
+
+    intentionalClose = false;
+    if (retryTimer) {
+      clearTimeout(retryTimer);
+      retryTimer = null;
+    }
+
+    if (socket) {
+      try {
+        intentionalClose = true;
+        socket.close();
+      } catch (e) { /* ignore */ }
+      socket = null;
+      intentionalClose = false;
+    }
+
+    var url = "ws://" + host + ":" + WS_PORT;
+    appendLog("Connecting to " + url + "…");
+    try {
+      socket = new WebSocket(url);
+    } catch (err) {
+      appendLog("Connect failed: " + err, "err");
+      setConnected(false);
+      scheduleRetry();
+      return;
+    }
+
+    socket.onopen = function () {
+      setConnected(true);
+      needHome = true;
+      emergencyActive = false;
+      clearMovement();
+      appendLog("Connected", "ok");
+      updateButtons();
+    };
+
+    socket.onclose = function () {
+      setConnected(false);
+      clearMovement();
+      appendLog("Disconnected", "err");
+      if (!intentionalClose) scheduleRetry();
+    };
+
+    socket.onerror = function () {
+      appendLog("WebSocket error", "err");
+    };
+
+    socket.onmessage = function (ev) {
+      handleServerMessage(String(ev.data || ""));
+    };
+  }
+
+  function send(cmd) {
+    if (!socket || socket.readyState !== WebSocket.OPEN) {
+      appendLog("Not connected — cannot send " + cmd, "err");
+      return false;
+    }
+    socket.send(cmd);
+    appendLog("→ " + cmd);
+    return true;
+  }
+
+  function setProgress(frac, label) {
+    progressWrap.classList.add("show");
+    progressLabel.textContent = label;
+    progressFill.style.width = Math.max(0, Math.min(100, frac * 100)) + "%";
+  }
+
+  function hideProgress() {
+    progressWrap.classList.remove("show");
+    progressFill.style.width = "0%";
+  }
+
+  function handleServerMessage(msg) {
+    var kind = "";
+    if (/FAILED|ABORTED|EMERGENCY|error/i.test(msg)) kind = "err";
+    else if (/COMPLETED|FINISHED|RELEASED|connected|^POSE:|^SCORE:|^ARDUINO/i.test(msg)) kind = "ok";
+    else if (/started|TESTALL:|TESTPATTERN:/i.test(msg)) kind = "warn";
+    appendLog(msg, kind);
+
+    var m;
+
+    if ((m = msg.match(/^(.+) started\.$/))) {
+      var name = m[1];
+      if (name === "TESTALL" || name === "TESTPATTERN") {
+        testallActive = true;
+        setRunning(name);
+        setProgress(0, name + " starting…");
+      } else {
+        setRunning(name);
+      }
+      return;
+    }
+
+    if ((m = msg.match(/^(TESTALL|TESTPATTERN):\s*(\d+)\/(\d+)\s+/))) {
+      var cur = parseInt(m[2], 10);
+      var total = parseInt(m[3], 10);
+      testallActive = true;
+      setProgress(cur / total, msg);
+      setRunning(m[1]);
+      return;
+    }
+
+    if (msg === "TESTALL FINISHED" || msg === "TESTPATTERN FINISHED") {
+      needHome = false;
+      emergencyActive = false;
+      hideProgress();
+      clearMovement();
+      return;
+    }
+
+    if (msg === "TESTALL ABORTED" || msg === "TESTPATTERN ABORTED") {
+      hideProgress();
+      clearMovement();
+      return;
+    }
+
+    if (msg === "STOP COMPLETED") {
+      needHome = true;
+      emergencyActive = false;
+      hideProgress();
+      clearMovement();
+      appendLog("Stopped — press RELEASE, then HOME only", "warn");
+      updateButtons();
+      return;
+    }
+    if (/Send Release \(r\) then Home/i.test(msg)) {
+      needHome = true;
+      updateButtons();
+      return;
+    }
+
+    if (/ COMPLETED$/.test(msg)) {
+      var doneName = msg.replace(/ COMPLETED$/, "");
+      if (doneName === "HOME" || doneName === "FREE_HOME") {
+        needHome = false;
+        emergencyActive = false;
+      }
+      if (!testallActive) {
+        clearMovement();
+      }
+      return;
+    }
+
+    if (/ FAILED OR INTERRUPTED$/.test(msg)) {
+      if (!testallActive) {
+        clearMovement();
+      }
+      return;
+    }
+
+    if (/^EMERGENCY/.test(msg)) {
+      emergencyActive = true;
+      needHome = true;
+      hideProgress();
+      clearMovement();
+      return;
+    }
+
+    if (/EMERGENCY RELEASED/i.test(msg)) {
+      emergencyActive = false;
+      needHome = true;
+      clearMovement();
+      appendLog("Send Home when ready", "warn");
+      return;
+    }
+
+    if (/Send Home \(h\) first/i.test(msg)) {
+      needHome = true;
+      updateButtons();
+      return;
+    }
+
+    if ((m = msg.match(/^SCORE:\s*(.+)$/i))) {
+      scoreValueEl.textContent = m[1].trim() || "—";
+      return;
+    }
+    if ((m = msg.match(/^BRIGHTNESS:\s*(.+)$/i)) || (m = msg.match(/^SCORE_BRIGHT SENT:\s*(.+)$/i))) {
+      var b = parseInt(m[1].trim(), 10);
+      if (!isNaN(b)) {
+        b = Math.max(0, Math.min(255, b));
+        brightnessSlider.value = String(b);
+        brightnessInput.value = String(b);
+      }
+      return;
+    }
+    if (/^ARDUINO (TX|RX|ACK):/i.test(msg)) {
+      return;
+    }
+    if (
+      msg === "SCORE_P SENT" ||
+      msg === "SCORE_H SENT" ||
+      msg === "SCORE_START SENT" ||
+      msg === "SCORE_RESET SENT" ||
+      /ARDUINO TX FAILED/i.test(msg) ||
+      /SCORE_.* FAILED/i.test(msg)
+    ) {
+      if (msg === "SCORE_RESET SENT") scoreValueEl.textContent = "0";
+      return;
+    }
+  }
+
+  function onMotionTap(cmd) {
+    if (movementRunning && cmd !== "stop" && cmd !== "e") {
+      return;
+    }
+    if (cmd === "testall") {
+      testallActive = true;
+      setRunning("TESTALL");
+      setProgress(0, "TESTALL…");
+    } else if (cmd === "testpattern") {
+      testallActive = true;
+      setRunning("TESTPATTERN");
+      setProgress(0, "TEST PATTERN…");
+    } else if (cmd === "h") {
+      setRunning("HOME");
+    } else if (cmd === "freehome") {
+      setRunning("FREE_HOME");
+    } else {
+      var btn = document.querySelector('[data-cmd="' + cmd + '"][data-name]');
+      if (btn) setRunning(btn.getAttribute("data-name"));
+    }
+    send(cmd);
+    updateButtons();
+  }
+
+  btnConnect.addEventListener("click", function () {
+    connect();
+  });
+
+  hostInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") connect();
+  });
+
+  motionButtons.forEach(function (b) {
+    b.addEventListener("click", function () {
+      var cmd = b.getAttribute("data-cmd");
+      if (b.disabled) return;
+      onMotionTap(cmd);
+    });
+  });
+
+  document.getElementById("btnStop").addEventListener("click", function () {
+    send("stop");
+  });
+  document.getElementById("btnEmergency").addEventListener("click", function () {
+    send("e");
+  });
+  document.getElementById("btnRelease").addEventListener("click", function () {
+    if (movementRunning) return;
+    send("r");
+    needHome = true;
+    emergencyActive = false;
+    appendLog("After RELEASE — send Home", "warn");
+    updateButtons();
+  });
+
+  ["btnArduinoP", "btnArduinoH", "btnArduinoS", "btnArduinoR"].forEach(function (id) {
+    document.getElementById(id).addEventListener("click", function () {
+      if (!connected) return;
+      var cmd = this.getAttribute("data-arduino");
+      send(cmd);
+    });
+  });
+
+  function clampBrightness(n) {
+    n = parseInt(n, 10);
+    if (isNaN(n)) return 128;
+    return Math.max(0, Math.min(255, n));
+  }
+
+  function syncBrightnessFromSlider() {
+    brightnessInput.value = String(clampBrightness(brightnessSlider.value));
+  }
+
+  function syncBrightnessFromInput() {
+    var v = clampBrightness(brightnessInput.value);
+    brightnessInput.value = String(v);
+    brightnessSlider.value = String(v);
+  }
+
+  function sendBrightness() {
+    if (!connected) return;
+    syncBrightnessFromInput();
+    send("scorebright:" + brightnessInput.value);
+  }
+
+  brightnessSlider.addEventListener("input", syncBrightnessFromSlider);
+  brightnessInput.addEventListener("change", syncBrightnessFromInput);
+  brightnessInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") sendBrightness();
+  });
+  document.getElementById("btnBrightnessSet").addEventListener("click", sendBrightness);
+
+  updateButtons();
+  connect();
+})();
+  </script>
+</body>
+</html>

@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Booth layout editor</title>
+  <style>
+    :root {
+      --bg: #101218;
+      --panel: #161b27;
+      --text: #eef2f8;
+      --muted: #93a0b8;
+      --line: #2e3a50;
+      --accent: #c084fc;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: Inter, "Segoe UI", system-ui, sans-serif; }
+    body { display: grid; grid-template-rows: auto 1fr; }
+    .top {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem 1rem;
+      padding: 0.7rem 1rem; background: var(--panel); border-bottom: 1px solid var(--line);
+    }
+    h1 { margin: 0; font-size: 0.95rem; letter-spacing: 0.08em; text-transform: uppercase; }
+    .tabs { display: flex; gap: 0.35rem; }
+    button, .top a {
+      background: #243044; color: var(--text); border: 1px solid var(--line);
+      border-radius: 10px; padding: 0.42rem 0.75rem; font-weight: 700; cursor: pointer; text-decoration: none; font-size: 0.85rem;
+    }
+    .tabs button.on { background: #5b21b6; border-color: var(--accent); }
+    .top-actions { margin-left: auto; display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .workspace { display: grid; grid-template-columns: 1fr 280px; min-height: 0; }
+    .stage-wrap { display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 16px; min-width: 0; }
+    .bezel {
+      width: 1200px; height: 2000px; flex-shrink: 0;
+      transform-origin: center center;
+      border-radius: 24px; overflow: hidden;
+      box-shadow: 0 0 0 8px #2a2e3a, 0 24px 80px rgba(0,0,0,0.5);
+    }
+    iframe { width: 1200px; height: 2000px; border: 0; display: block; background: #2a1544; }
+    .inspector {
+      border-left: 1px solid var(--line); background: var(--panel);
+      padding: 1rem 0.9rem; overflow: auto;
+    }
+    .inspector h2 { margin: 0 0 0.75rem; font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+    .sel { color: var(--accent); font-weight: 800; text-transform: uppercase; }
+    .row { display: grid; grid-template-columns: 28px 1fr; align-items: center; gap: 0.45rem; margin: 0.45rem 0; }
+    .row label { font-size: 0.72rem; color: var(--muted); font-weight: 800; }
+    .row input {
+      width: 100%; background: #0f141e; color: var(--text); border: 1px solid var(--line);
+      border-radius: 8px; padding: 0.4rem 0.5rem; font-size: 0.9rem;
+    }
+    .hint { margin-top: 1rem; color: var(--muted); font-size: 0.75rem; line-height: 1.45; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <h1>Layout editor</h1>
+    <div class="tabs">
+      <button type="button" data-screen="landing" class="on">Landing</button>
+      <button type="button" data-screen="form">Form</button>
+      <button type="button" data-screen="game">Game</button>
+    </div>
+    <div class="top-actions">
+      <button type="button" id="btnSave">Save</button>
+      <button type="button" id="btnReset">Reset page</button>
+      <a href="index.html?preview=1">Booth</a>
+      <a href="events.html">Events</a>
+      <a href="console.html">Console</a>
+    </div>
+  </div>
+  <div class="workspace">
+    <div class="stage-wrap">
+      <div class="bezel" id="bezel">
+        <iframe id="frame" title="Booth preview"></iframe>
+      </div>
+    </div>
+    <aside class="inspector">
+      <h2>Transform</h2>
+      <div>Selected: <span class="sel" id="selName">none</span></div>
+      <div class="row"><label>X</label><input id="inX" type="number" step="0.1" /></div>
+      <div class="row"><label>Y</label><input id="inY" type="number" step="0.1" /></div>
+      <div class="row"><label>W</label><input id="inW" type="number" step="0.1" /></div>
+      <div class="row"><label>R</label><input id="inR" type="number" step="1" title="Rotation degrees" /></div>
+      <div class="row"><label>S</label><input id="inS" type="number" step="0.05" title="Uniform scale" /></div>
+      <div class="row"><label>SX</label><input id="inSX" type="number" step="0.05" /></div>
+      <div class="row"><label>SY</label><input id="inSY" type="number" step="0.05" /></div>
+      <p class="hint">
+        Drag to move. Hold <b>Alt</b> and drag to rotate. Hold <b>Shift</b> and drag to scale.
+        Arrow keys nudge. Values are % of the 1200×2000 tablet (rotation in degrees).
+      </p>
+    </aside>
+  </div>
+  <script src="js/layout.js"></script>
+  <script>
+(function () {
+  var TABLET_W = 1200;
+  var TABLET_H = 2000;
+  var screenId = "landing";
+  var selected = null;
+  var iframe = document.getElementById("frame");
+  var bezel = document.getElementById("bezel");
+  var dragging = null;
+  var fields = {
+    x: document.getElementById("inX"),
+    y: document.getElementById("inY"),
+    w: document.getElementById("inW"),
+    r: document.getElementById("inR"),
+    s: document.getElementById("inS"),
+    sx: document.getElementById("inSX"),
+    sy: document.getElementById("inSY"),
+  };
+
+  function srcFor(id) {
+    if (id === "game") return "index.html?native=1&edit=1&game=1";
+    if (id === "form") return "index.html?native=1&edit=1&form=1";
+    return "index.html?native=1&edit=1";
+  }
+
+  function fit() {
+    var pad = 24;
+    var top = document.querySelector(".top").offsetHeight;
+    var inspector = 280;
+    var availW = Math.max(120, window.innerWidth - inspector - pad * 2);
+    var availH = Math.max(120, window.innerHeight - top - pad * 2);
+    var s = Math.min(availW / TABLET_W, availH / TABLET_H, 1);
+    bezel.style.transform = "scale(" + s + ")";
+  }
+
+  function posOf(el) {
+    return BoothLayout.readSpot(el);
+  }
+
+  function applyPos(el, pos) {
+    BoothLayout.applySpot(el, pos);
+  }
+
+  function persist(el) {
+    var data = BoothLayout.load();
+    var id = el.getAttribute("data-spot");
+    var pos = posOf(el);
+    data[screenId][id] = pos;
+    if (id === "logo") {
+      data.landing.logo = pos;
+      data.form.logo = pos;
+      data.game.logo = pos;
+    }
+    BoothLayout.save(data);
+  }
+
+  function fillInspector(el) {
+    document.getElementById("selName").textContent = el ? el.getAttribute("data-spot") : "none";
+    if (!el) return;
+    var p = posOf(el);
+    fields.x.value = p.x;
+    fields.y.value = p.y;
+    fields.w.value = p.w;
+    fields.r.value = p.rotation;
+    fields.sx.value = p.scaleX;
+    fields.sy.value = p.scaleY;
+    fields.s.value = +((p.scaleX + p.scaleY) / 2).toFixed(3);
+  }
+
+  function writeFromInspector() {
+    if (!selected) return;
+    var p = posOf(selected);
+    p.x = parseFloat(fields.x.value);
+    p.y = parseFloat(fields.y.value);
+    p.w = parseFloat(fields.w.value);
+    p.rotation = parseFloat(fields.r.value);
+    p.scaleX = parseFloat(fields.sx.value);
+    p.scaleY = parseFloat(fields.sy.value);
+    if (BoothLayout.locksAspect(selected)) {
+      p.scaleY = p.scaleX;
+    }
+    applyPos(selected, p);
+    persist(selected);
+  }
+
+  function setSelected(el) {
+    var doc = iframe.contentDocument;
+    if (!doc) return;
+    doc.querySelectorAll("[data-spot]").forEach(function (n) {
+      n.style.outline = "";
+    });
+    selected = el;
+    if (el) el.style.outline = "2px dashed #c084fc";
+    fillInspector(el);
+  }
+
+  function bindDrag(doc) {
+    doc.querySelectorAll("[data-spot]").forEach(function (el) {
+      el.style.cursor = "grab";
+      el.addEventListener("pointerdown", function (e) {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setSelected(el);
+        var page = doc.querySelector(".page") || doc.body;
+        var pr = page.getBoundingClientRect();
+        var p = posOf(el);
+        dragging = {
+          el: el,
+          mode: e.altKey ? "rotate" : e.shiftKey ? "scale" : "move",
+          startX: e.clientX,
+          startY: e.clientY,
+          origin: p,
+          cx: pr.left + (p.x / 100) * pr.width,
+          cy: pr.top + (p.y / 100) * pr.height,
+          pr: pr,
+        };
+        el.style.cursor = "grabbing";
+        try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+    });
+
+    doc.addEventListener("pointermove", function (e) {
+      if (!dragging) return;
+      var p = BoothLayout.clone(dragging.origin);
+      if (dragging.mode === "move") {
+        p.x = dragging.origin.x + ((e.clientX - dragging.startX) / dragging.pr.width) * 100;
+        p.y = dragging.origin.y + ((e.clientY - dragging.startY) / dragging.pr.height) * 100;
+        p.x = Math.max(0, Math.min(100, p.x));
+        p.y = Math.max(0, Math.min(100, p.y));
+      } else if (dragging.mode === "rotate") {
+        var a0 = Math.atan2(dragging.startY - dragging.cy, dragging.startX - dragging.cx);
+        var a1 = Math.atan2(e.clientY - dragging.cy, e.clientX - dragging.cx);
+        p.rotation = dragging.origin.rotation + ((a1 - a0) * 180) / Math.PI;
+      } else if (dragging.mode === "scale") {
+        var d0 = Math.hypot(dragging.startX - dragging.cx, dragging.startY - dragging.cy) || 1;
+        var d1 = Math.hypot(e.clientX - dragging.cx, e.clientY - dragging.cy);
+        var f = Math.max(0.1, Math.min(4, d1 / d0));
+        p.scaleX = +(dragging.origin.scaleX * f).toFixed(3);
+        p.scaleY = +(dragging.origin.scaleY * f).toFixed(3);
+      }
+      applyPos(dragging.el, p);
+      fillInspector(dragging.el);
+    });
+
+    doc.addEventListener("pointerup", function () {
+      if (!dragging) return;
+      persist(dragging.el);
+      dragging.el.style.cursor = "grab";
+      dragging = null;
+    });
+
+    doc.addEventListener("keydown", function (e) {
+      if (!selected) return;
+      var p = posOf(selected);
+      var step = e.shiftKey ? 2 : 0.5;
+      if (e.key === "ArrowLeft") p.x -= step;
+      else if (e.key === "ArrowRight") p.x += step;
+      else if (e.key === "ArrowUp") p.y -= step;
+      else if (e.key === "ArrowDown") p.y += step;
+      else return;
+      e.preventDefault();
+      applyPos(selected, p);
+      persist(selected);
+      fillInspector(selected);
+    });
+  }
+
+  function revealGame(doc) {
+    var game = doc.getElementById("viewGame");
+    var landing = doc.getElementById("viewLanding");
+    var form = doc.getElementById("viewForm");
+    var stop = doc.getElementById("btnStop");
+    var restart = doc.getElementById("btnRestart");
+    if (landing) landing.hidden = true;
+    if (form) form.hidden = true;
+    if (game) game.hidden = false;
+    if (stop) stop.hidden = false;
+    if (restart) restart.hidden = false;
+    doc.documentElement.classList.add("layout-edit");
+    if (doc.defaultView.BoothLayout) doc.defaultView.BoothLayout.apply("game");
+  }
+
+  function loadScreen(id) {
+    screenId = id;
+    selected = null;
+    document.getElementById("selName").textContent = "none";
+    document.querySelectorAll(".tabs button").forEach(function (b) {
+      b.classList.toggle("on", b.getAttribute("data-screen") === id);
+    });
+    iframe.src = srcFor(id);
+  }
+
+  iframe.addEventListener("load", function () {
+    var doc = iframe.contentDocument;
+    if (!doc) return;
+    doc.documentElement.classList.add("layout-edit");
+    if (screenId === "game") revealGame(doc);
+    if (screenId === "form") {
+      var form = doc.getElementById("viewForm");
+      var landing = doc.getElementById("viewLanding");
+      var back = doc.getElementById("btnBack");
+      if (landing) landing.hidden = true;
+      if (form) form.hidden = false;
+      if (back) back.hidden = false;
+      if (doc.defaultView.BoothLayout) doc.defaultView.BoothLayout.apply("form");
+    }
+    try { doc.defaultView.focus(); } catch (e) {}
+    bindDrag(doc);
+  });
+
+  document.querySelectorAll(".tabs button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      loadScreen(b.getAttribute("data-screen"));
+    });
+  });
+
+  Object.keys(fields).forEach(function (k) {
+    fields[k].addEventListener("change", function () {
+      if (!selected) return;
+      if (k === "s") {
+        fields.sx.value = fields.s.value;
+        fields.sy.value = fields.s.value;
+      }
+      writeFromInspector();
+      fillInspector(selected);
+    });
+  });
+
+  document.getElementById("btnSave").addEventListener("click", function () {
+    var doc = iframe.contentDocument;
+    if (!doc) return;
+    var data = BoothLayout.load();
+    doc.querySelectorAll("[data-spot]").forEach(function (el) {
+      data[screenId][el.getAttribute("data-spot")] = posOf(el);
+    });
+    if (data[screenId].logo) {
+      data.landing.logo = data[screenId].logo;
+      data.form.logo = data[screenId].logo;
+      data.game.logo = data[screenId].logo;
+    }
+    BoothLayout.save(data);
+    document.getElementById("btnSave").textContent = "Saved";
+    setTimeout(function () {
+      document.getElementById("btnSave").textContent = "Save";
+    }, 900);
+  });
+
+  document.getElementById("btnReset").addEventListener("click", function () {
+    var data = BoothLayout.load();
+    data[screenId] = BoothLayout.clone(BoothLayout.DEFAULTS[screenId]);
+    BoothLayout.save(data);
+    loadScreen(screenId);
+  });
+
+  window.addEventListener("resize", fit);
+  fit();
+  loadScreen("landing");
+})();
+  </script>
+</body>
+</html>

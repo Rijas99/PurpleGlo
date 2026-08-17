@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PurpleGlo Basketball" />
+  <meta name="theme-color" content="#05070c" />
+  <meta name="screen-orientation" content="portrait" />
+  <title>PurpleGlo Basketball</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="assets/images/logo-icon.png" />
+  <link rel="stylesheet" href="css/booth.css?v=66" />
+</head>
+<body class="figma-ui">
+  <div class="page figma-page">
+    <video class="bg-video" autoplay muted loop playsinline preload="auto">
+      <source src="assets/media/figma-bg.mp4" type="video/mp4" />
+    </video>
+
+    <div class="figma-center" id="viewLanding">
+      <button type="button" class="btn btn-touch" id="btnTouch" data-spot="touch">
+        <img class="btn-skin" src="assets/images/rectangle-2.png" alt="" />
+        <span class="btn-label">TOUCH TO START</span>
+      </button>
+    </div>
+
+    <form class="figma-center figma-form" id="viewForm" hidden novalidate>
+      <input id="name" name="name" type="text" placeholder="NAME *" autocomplete="off" inputmode="none" required data-spot="name" />
+      <input id="mobile" name="mobile" type="tel" placeholder="NUMBER (OPTIONAL)" autocomplete="off" inputmode="none" data-spot="number" />
+      <input id="email" name="email" type="email" placeholder="EMAIL *" autocomplete="off" inputmode="none" required data-spot="email" />
+      <button type="submit" class="btn btn-touch" id="btnContinue" data-spot="continue">
+        <img class="btn-skin" src="assets/images/rectangle-2.png" alt="" />
+        <span class="btn-label">CONTINUE</span>
+      </button>
+    </form>
+
+    <div class="figma-center figma-game" id="viewGame" hidden>
+      <button type="button" class="btn btn-start" id="btnStart" disabled data-spot="start">
+        <img class="btn-skin btn-skin-circle" src="assets/images/ellipse-7.png" alt="" />
+        <span class="start-copy btn-label" id="startCopy">PRESS<br />TO<br />START</span>
+        <span class="timer idle" id="timer">60</span>
+        <span class="status-line" id="statusLine">Getting ready…</span>
+      </button>
+      <div class="hint" id="hint">Please wait a moment</div>
+    </div>
+  </div>
+
+  <!-- Brand sits with overlay chrome so only the mark stays sharp above the full-screen dim -->
+  <div class="brand" data-spot="logo">
+    <img src="assets/images/purpleglo-logo.png" alt="PurpleGlo" />
+  </div>
+
+  <div class="opening-overlay" id="openingOverlay" aria-live="polite">
+    <div class="opening-title" id="openingTitle">GET READY</div>
+    <div class="opening-sub" id="openingSub">Opening show…</div>
+  </div>
+
+  <!-- Sibling of overlay (not inside .page) so it is not blurred -->
+  <button type="button" class="btn corner-nav" id="btnBack" hidden data-spot="back">
+    <img class="btn-skin" src="assets/images/rectangle-2.png" alt="" />
+    <span class="btn-label">BACK</span>
+  </button>
+  <button type="button" class="btn corner-nav" id="btnRestart" hidden data-spot="restart">
+    <img class="btn-skin" src="assets/images/rectangle-2.png" alt="" />
+    <span class="btn-label">RESTART</span>
+  </button>
+  <button type="button" class="btn corner-stop" id="btnStop" disabled hidden data-spot="stop">
+    <img class="btn-skin" src="assets/images/rectangle-2.png" alt="" />
+    <span class="btn-label">STOP</span>
+  </button>
+
+  <script src="js/layout.js?v=12"></script>
+  <script src="js/tablet-app.js"></script>
+  <script src="js/storage.js?v=5"></script>
+  <script src="js/ws.js?v=3"></script>
+  <script src="js/game.js?v=7"></script>
+  <script src="js/osk.js?v=16"></script>
+  <script src="js/dev-unlock.js"></script>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var editing = params.has("edit");
+      var demo = params.has("demo");
+      var startOnForm = params.has("form");
+      var startOnGame = params.has("game");
+      var form = document.getElementById("viewForm");
+      var landing = document.getElementById("viewLanding");
+      var game = document.getElementById("viewGame");
+      var btnStop = document.getElementById("btnStop");
+      var btnBack = document.getElementById("btnBack");
+      var btnRestart = document.getElementById("btnRestart");
+      var btnTouch = document.getElementById("btnTouch");
+      var nameInput = document.getElementById("name");
+      var emailInput = document.getElementById("email");
+      var mobileInput = document.getElementById("mobile");
+
+      if (demo) {
+        document.body.classList.add("demo-mode");
+        var demoBadge = document.createElement("div");
+        demoBadge.className = "demo-badge";
+        demoBadge.textContent = "DEMO — no robot";
+        document.body.appendChild(demoBadge);
+      }
+
+      function clearGuestForm() {
+        nameInput.value = "";
+        emailInput.value = "";
+        mobileInput.value = "";
+      }
+
+      function setFormChrome(on) {
+        if (btnBack) btnBack.hidden = !on;
+      }
+
+      function setGameChrome(on) {
+        if (btnStop) btnStop.hidden = !on;
+        if (btnRestart) btnRestart.hidden = !on;
+      }
+
+      function showLanding() {
+        if (window.BoothOSK) BoothOSK.hide();
+        clearGuestForm();
+        landing.hidden = false;
+        form.hidden = true;
+        game.hidden = true;
+        setFormChrome(false);
+        setGameChrome(false);
+        BoothLayout.apply("landing");
+      }
+
+      function showForm() {
+        if (!editing) clearGuestForm();
+        landing.hidden = true;
+        form.hidden = false;
+        game.hidden = true;
+        setFormChrome(true);
+        setGameChrome(false);
+        BoothLayout.apply("form");
+      }
+
+      function showGame() {
+        if (window.BoothOSK) BoothOSK.hide();
+        landing.hidden = true;
+        form.hidden = true;
+        game.hidden = false;
+        setFormChrome(false);
+        setGameChrome(true);
+        BoothLayout.apply("game");
+      }
+
+      if (startOnGame) showGame();
+      else if (startOnForm) showForm();
+      else showLanding();
+
+      var booth = BoothGame.init({
+        editing: editing,
+        demo: demo,
+        onBack: showLanding,
+      });
+
+      if (!editing && window.BoothOSK) {
+        BoothOSK.init({
+          form: form,
+          enabled: true,
+        });
+      }
+
+      btnTouch.addEventListener("click", function (e) {
+        if (editing) {
+          e.preventDefault();
+          return;
+        }
+        showForm();
+      });
+
+      if (btnBack) {
+        btnBack.addEventListener("click", function (e) {
+          if (editing) {
+            e.preventDefault();
+            return;
+          }
+          showLanding();
+        });
+      }
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (editing) return;
+
+        var nameVal = (nameInput.value || "").trim();
+        var emailVal = (emailInput.value || "").trim();
+        var mobileVal = (mobileInput.value || "").trim();
+        var emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal);
+        var btnContinue = document.getElementById("btnContinue");
+
+        nameInput.classList.toggle("is-invalid", !nameVal);
+        emailInput.classList.toggle("is-invalid", !emailOk);
+        mobileInput.classList.remove("is-invalid");
+
+        if (!nameVal || !emailOk) {
+          if (!nameVal) nameInput.focus();
+          else emailInput.focus();
+          return;
+        }
+
+        if (window.BoothOSK) BoothOSK.hide();
+        if (btnContinue) btnContinue.disabled = true;
+        BoothStorage.saveGuest({
+          name: nameVal,
+          email: emailVal,
+          mobile: mobileVal,
+        }).then(function (result) {
+          if (btnContinue) btnContinue.disabled = false;
+          if (!result || !result.savedToDisk) {
+            window.alert(
+              "Guest was not saved on this PC.\n\nRun start-booth.bat and open:\nhttp://localhost:8765/"
+            );
+            return;
+          }
+          booth.setSession(result.guest.id);
+          booth.send("scorereset");
+          clearGuestForm();
+          nameInput.classList.remove("is-invalid");
+          emailInput.classList.remove("is-invalid");
+          showGame();
+        });
+      });
+
+      [nameInput, emailInput].forEach(function (el) {
+        el.addEventListener("input", function () {
+          el.classList.remove("is-invalid");
+        });
+      });
+
+      if (!editing) attachDevUnlock({ href: "layout.html", selector: ".brand" });
+      if (editing) document.documentElement.classList.add("layout-edit");
+    })();
+  </script>
+</body>
+</html>

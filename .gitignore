@@ -1,0 +1,5 @@
+data/guests.json
+data/guests.csv
+__pycache__/
+*.pyc
+.env
