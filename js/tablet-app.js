@@ -16,15 +16,14 @@
 
   function isRealTablet() {
     var coarse = window.matchMedia("(pointer: coarse)").matches;
-    var portrait = window.matchMedia("(orientation: portrait)").matches;
     var touch = navigator.maxTouchPoints > 0;
-    return isStandalone() || ((coarse || touch) && portrait && window.innerWidth <= 1400);
+    return isStandalone() || coarse || touch;
   }
 
   function shouldPreview() {
     if (forceNative) return false;
     if (isRealTablet()) return false;
-    // Desktop debug only — never wrap a real tablet in the scaled bezel.
+    // Desktop PC only — never wrap a real tablet in the scaled bezel.
     return forcePreview;
   }
 
